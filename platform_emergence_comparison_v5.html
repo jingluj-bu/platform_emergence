@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Platform Emergence Simulation</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f9f9f7;color:#1a1a18;padding:2rem}
+.wrap{max-width:900px;margin:0 auto}
+h1{font-size:18px;font-weight:500;margin-bottom:4px}
+.subtitle{font-size:13px;color:#73726c;margin-bottom:12px}
+.param-note{font-size:12px;color:#4a4a48;background:#f1efe8;border:0.5px solid rgba(0,0,0,0.10);border-radius:8px;padding:9px 13px;margin-bottom:20px;line-height:1.6}
+.param-note strong{font-weight:600;color:#1a1a18}
+.section-label{font-size:11px;font-weight:500;color:#73726c;letter-spacing:.05em;margin-bottom:10px}
+.card{background:#fff;border:0.5px solid rgba(0,0,0,0.12);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.pop-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pop-row{display:flex;align-items:center;gap:8px}
+.pop-label{font-size:11px;color:#73726c;min-width:126px;line-height:1.3;display:flex;align-items:center;gap:5px;flex-shrink:0}
+.pop-row input[type=range]{flex:1;min-width:0;accent-color:#3B6D11}
+.pop-val{font-size:12px;font-weight:500;min-width:20px;text-align:right}
+.run-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 20px;font-size:13px;font-weight:500;background:#1a1a18;color:#fff;border:none;border-radius:8px;cursor:pointer;margin-top:4px}
+.run-btn:active{transform:scale(.98)}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.panel-card{background:#f1efe8;border:0.5px solid rgba(0,0,0,0.10);border-radius:12px;padding:12px}
+.panel-title{font-size:12px;font-weight:500;color:#73726c;margin-bottom:8px}
+.panel-canvas{display:block;width:100%;border-radius:4px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#73726c}
+.metric-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.metric-card{background:#f1efe8;border-radius:8px;padding:12px 14px}
+.metric-label{font-size:11px;font-weight:500;color:#73726c;margin-bottom:3px;line-height:1.4}
+.metric-def{font-size:10px;color:#888780;margin-bottom:10px;line-height:1.4;font-style:italic}
+.metric-vals{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.metric-before{font-size:13px;color:#73726c}
+.metric-after{font-size:20px;font-weight:500;color:#1a1a18}
+.metric-delta{font-size:11px;font-weight:500}
+.bar-track{background:#fff;border-radius:4px;height:5px;overflow:hidden;margin-top:6px}
+.bar-fill{height:100%;border-radius:4px;transition:width .5s ease}
+.legend-section{margin-bottom:8px}
+.legend-section-title{font-size:10px;font-weight:500;color:#73726c;margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Platform emergence simulation</h1>
+<p class="subtitle">Configure actor populations and episodes to observe governance alignment dynamics across micro-to-macro emergence.</p>
+
+<div class="param-note">
+  <strong>Global coupling parameters (fixed):</strong> Loose coupling transition probability = <strong>20%</strong> per episode &nbsp;·&nbsp; Tight coupling transition probability = <strong>75%</strong> per episode.<br>
+  <span style="font-size:11px;color:#73726c;line-height:1.6;display:block;margin-top:5px">
+    <em>Transition probability</em> is the likelihood that an actor's action orientation shifts during a single episode, driven by machine cues. A loosely coupled actor has only a 20% chance of being nudged each episode — machine cues are weak or easy to ignore. A tightly coupled actor has a 75% chance — machine cues are strong and hard to override. Higher probability means faster and more pronounced convergence toward (or away from) governance-consistent behavior across the ecosystem.
+  </span>
+</div>
+
+<div class="card">
+  <div class="section-label">Population size per status (0 – 50 actors each)</div>
+  <div class="pop-grid" id="pop-grid"></div>
+</div>
+
+<div class="card">
+  <div class="section-label">Number of action episodes</div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <input type="range" min="0" max="20" value="5" step="1" id="ep-slider" oninput="document.getElementById('ep-val').textContent=this.value" style="flex:1;max-width:300px">
+    <span id="ep-val" style="font-size:16px;font-weight:500;min-width:24px">5</span>
+    <span style="font-size:12px;color:#73726c">episodes</span>
+  </div>
+</div>
+
+<button class="run-btn" onclick="runSim()">Run simulation</button>
+
+<div style="margin-top:16px">
+  <div class="panels">
+    <div class="panel-card">
+      <div class="panel-title">Initial state</div>
+      <canvas id="canvas-before" class="panel-canvas"></canvas>
+    </div>
+    <div class="panel-card">
+      <div class="panel-title" id="after-title">After 5 episodes</div>
+      <canvas id="canvas-after" class="panel-canvas"></canvas>
+    </div>
+  </div>
+
+  <div id="legend-wrap" style="margin-bottom:12px"></div>
+
+  <div class="card">
+    <div class="section-label" style="margin-bottom:12px">Ecosystem-level outcomes</div>
+    <div id="dominant-label" style="font-size:12px;color:#73726c;margin-bottom:14px"></div>
+    <div class="metric-grid" id="metric-grid"></div>
+  </div>
+</div>
+</div>
+
+<script>
+const LOOSE_P = 0.20;
+const TIGHT_P = 0.75;
+
+const STATUS_DEFS=[
+  {key:'weak_reinforcement',  label:'Weak reinforcement',   congruent:true,  aligned:true,  tight:false},
+  {key:'strong_reinforcement',label:'Strong reinforcement', congruent:true,  aligned:true,  tight:true},
+  {key:'soft_disruption',     label:'Soft disruption',      congruent:true,  aligned:false, tight:false},
+  {key:'strong_disruption',   label:'Strong disruption',    congruent:true,  aligned:false, tight:true},
+  {key:'soft_correction',     label:'Soft correction',      congruent:false, aligned:true,  tight:false},
+  {key:'strong_correction',   label:'Strong correction',    congruent:false, aligned:true,  tight:true},
+  {key:'weak_drift',          label:'Weak drift',           congruent:false, aligned:false, tight:false},
+  {key:'strong_drift',        label:'Strong drift',         congruent:false, aligned:false, tight:true},
+];
+
+const INCONSISTENT_PATTERNS=[
+  {label:'Weak inconsistency',    shape:'triangle', scoreRange:[-0.33,0]},
+  {label:'Moderate inconsistency',shape:'diamond',  scoreRange:[-0.66,-0.33]},
+  {label:'Strong inconsistency',  shape:'cross',    scoreRange:[-1,-0.66]},
+];
+
+const sliders={};
+
+function getInconsistentPattern(score){
+  for(const p of INCONSISTENT_PATTERNS){
+    if(score>=p.scoreRange[0]&&score<p.scoreRange[1]) return p;
+  }
+  return INCONSISTENT_PATTERNS[2];
+}
+
+function svgShapeIcon(shape,color,size=13){
+  const h=size/2,s=size;
+  let inner='';
+  if(shape==='circle') inner=`<circle cx="${h}" cy="${h}" r="${h-1}" fill="${color}"/>`;
+  else if(shape==='triangle') inner=`<polygon points="${h},1 ${s-1},${s-1} 1,${s-1}" fill="${color}"/>`;
+  else if(shape==='diamond') inner=`<polygon points="${h},1 ${s-1},${h} ${h},${s-1} 1,${h}" fill="${color}"/>`;
+  else if(shape==='cross') inner=`<rect x="${h-1.5}" y="1" width="3" height="${s-2}" fill="${color}"/><rect x="1" y="${h-1.5}" width="${s-2}" height="3" fill="${color}"/>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="flex-shrink:0">${inner}</svg>`;
+}
+
+function makeStatusIcon(idx,congruent){
+  const color=congruent?'#3B6D11':'#A32D2D';
+  const shape=congruent?'circle':['triangle','diamond','cross','triangle','diamond','cross','triangle','diamond'][idx];
+  return svgShapeIcon(shape,color,13);
+}
+
+function buildPopGrid(){
+  const grid=document.getElementById('pop-grid');grid.innerHTML='';
+  STATUS_DEFS.forEach((s,i)=>{
+    const row=document.createElement('div');row.className='pop-row';
+    const lbl=document.createElement('span');lbl.className='pop-label';
+    lbl.innerHTML=makeStatusIcon(i,s.congruent)+s.label;
+    const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=50;sl.step=1;sl.value=i<2?15:5;
+    const vspan=document.createElement('span');vspan.className='pop-val';vspan.textContent=sl.value;
+    sl.oninput=()=>{vspan.textContent=sl.value;};
+    sliders[s.key]=sl;
+    row.appendChild(lbl);row.appendChild(sl);row.appendChild(vspan);
+    grid.appendChild(row);
+  });
+}
+
+function scoreToColor(score){
+  if(score>0){
+    const stops=['#C0DD97','#97C459','#639922','#3B6D11','#27500A','#173404'];
+    return stops[Math.min(Math.floor(score*stops.length),stops.length-1)];
+  } else {
+    const stops=['#F7C1C1','#F09595','#E24B4A','#A32D2D','#791F1F','#501313'];
+    return stops[Math.min(Math.floor(Math.abs(score)*stops.length),stops.length-1)];
+  }
+}
+
+function scoreToShape(score){
+  if(score>0) return 'circle';
+  return getInconsistentPattern(score).shape;
+}
+
+function drawActorShape(ctx,shape,x,y,r,color){
+  ctx.fillStyle=color;ctx.strokeStyle='rgba(0,0,0,0.10)';ctx.lineWidth=0.5;ctx.beginPath();
+  if(shape==='circle'){ctx.arc(x,y,r,0,Math.PI*2);}
+  else if(shape==='triangle'){ctx.moveTo(x,y-r);ctx.lineTo(x+r*.87,y+r*.5);ctx.lineTo(x-r*.87,y+r*.5);ctx.closePath();}
+  else if(shape==='diamond'){ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.closePath();}
+  else if(shape==='cross'){ctx.rect(x-r*.28,y-r,r*.56,r*2);ctx.fill();ctx.beginPath();ctx.rect(x-r,y-r*.28,r*2,r*.56);}
+  ctx.fill();ctx.stroke();
+}
+
+function setupCanvas(id,H){
+  const canvas=document.getElementById(id);
+  const W=canvas.offsetWidth||400;
+  const dpr=window.devicePixelRatio||1;
+  canvas.width=W*dpr;canvas.height=H*dpr;
+  canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+  return {ctx,W};
+}
+
+function buildActors(W,H){
+  const actors=[];const placed=[];const pad=16;
+  STATUS_DEFS.forEach((s)=>{
+    const n=parseInt(sliders[s.key]?.value||0);
+    const initScore=s.congruent?0.45:-0.45;
+    for(let i=0;i<n;i++){
+      let x,y,tries=0;
+      do{x=pad+Math.random()*(W-2*pad);y=pad+Math.random()*(H-2*pad);tries++;}
+      while(tries<40&&placed.some(p=>Math.hypot(p.x-x,p.y-y)<14));
+      placed.push({x,y});
+      actors.push({x,y,r:5.5,status:s,alignScore:initScore+(Math.random()-.5)*.12});
+    }
+  });
+  return actors;
+}
+
+function renderActors(ctx,W,H,actors){
+  ctx.clearRect(0,0,W,H);
+  actors.forEach(a=>{
+    drawActorShape(ctx,scoreToShape(a.alignScore),a.x,a.y,a.r,scoreToColor(a.alignScore));
+  });
+}
+
+function computeMetrics(actors){
+  if(!actors.length) return {realiz:0,coher:0,strength:0,nConsistent:0,nTotal:0};
+  const n=actors.length;
+  const consistent=actors.filter(a=>a.alignScore>0);
+  const nC=consistent.length,nI=n-nC;
+  const realiz=Math.round((nC/n)*100);
+  const pC=nC/n,pI=nI/n;
+  const coher=Math.round((pC*pC+pI*pI)*100);
+  const strength=nC>0?Math.round((consistent.reduce((s,a)=>s+a.alignScore,0)/nC)*100):0;
+  return {realiz,coher,strength,nConsistent:nC,nTotal:n};
+}
+
+function renderMetrics(before,after){
+  const metrics=[
+    {key:'realiz',label:'Governance intention realization',def:'% of actors whose action orientation is governance-consistent after episodes',color:'#3B6D11'},
+    {key:'coher', label:'Ecosystem coherence',def:'Concentration of actors on one side (HHI). 50% = evenly split; 100% = fully homogeneous',color:'#185FA5'},
+    {key:'strength',label:'Strength of consistent orientation',def:'Avg. alignment score among governance-consistent actors (0 = weak, 100 = strong)',color:'#639922'},
+  ];
+  const grid=document.getElementById('metric-grid');grid.innerHTML='';
+  metrics.forEach(m=>{
+    const bv=before[m.key],av=after[m.key],diff=av-bv;
+    const sign=diff>0?'+':'';
+    const dc=diff>0?'#27500A':diff<0?'#791F1F':'#73726c';
+    const card=document.createElement('div');card.className='metric-card';
+    card.innerHTML=`<div class="metric-label">${m.label}</div><div class="metric-def">${m.def}</div><div class="metric-vals"><span class="metric-before">${bv}%</span><span style="font-size:12px;color:#73726c">→</span><span class="metric-after">${av}%</span><span class="metric-delta" style="color:${dc}">${sign}${diff}</span></div><div class="bar-track"><div class="bar-fill" style="background:${m.color};opacity:.3;width:${bv}%"></div></div><div class="bar-track" style="margin-top:3px"><div class="bar-fill" style="background:${m.color};width:${av}%"></div></div>`;
+    grid.appendChild(card);
+  });
+  const dominant=STATUS_DEFS.reduce((best,s)=>{const n=parseInt(sliders[s.key]?.value||0);return n>best.n?{n,s}:best;},{n:-1,s:STATUS_DEFS[0]}).s;
+  document.getElementById('dominant-label').textContent=`Dominant pattern: ${dominant.label} — ${before.nConsistent}/${before.nTotal} initially consistent → ${after.nConsistent}/${after.nTotal} after episodes`;
+}
+
+function buildLegend(){
+  const wrap=document.getElementById('legend-wrap');wrap.innerHTML='';
+  const makeRow=(items,title)=>{
+    const sec=document.createElement('div');sec.className='legend-section';
+    const t=document.createElement('div');t.className='legend-section-title';t.textContent=title;
+    sec.appendChild(t);
+    const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
+    items.forEach(g=>{
+      const item=document.createElement('div');item.className='legend-item';
+      item.innerHTML=svgShapeIcon(g.shape,g.color,13);
+      const sp=document.createElement('span');sp.textContent=g.label;
+      item.appendChild(sp);row.appendChild(item);
+    });
+    sec.appendChild(row);wrap.appendChild(sec);
+  };
+  makeRow([
+    {label:'Strong governance-consistent', color:'#173404',shape:'circle'},
+    {label:'Moderate governance-consistent',color:'#3B6D11',shape:'circle'},
+    {label:'Weak governance-consistent',   color:'#97C459',shape:'circle'},
+  ],'Governance-consistent (circle)');
+  makeRow([
+    {label:'Weak inconsistency (0 to −0.33)',          color:'#F09595',shape:'triangle'},
+    {label:'Moderate inconsistency (−0.33 to −0.66)',  color:'#A32D2D',shape:'diamond'},
+    {label:'Strong inconsistency (−0.66 to −1)',        color:'#501313',shape:'cross'},
+  ],'Governance-inconsistent — shape encodes pattern of inconsistency');
+}
+
+function runSim(){
+  const episodes=parseInt(document.getElementById('ep-slider').value);
+  document.getElementById('after-title').textContent=
+    episodes===0?'After 0 episodes (no change)':`After ${episodes} episode${episodes===1?'':'s'}`;
+
+  const total=STATUS_DEFS.reduce((s,d)=>s+parseInt(sliders[d.key]?.value||0),0);
+  const H=Math.max(180,Math.ceil(total/12)*22+30);
+
+  const {ctx:ctxB,W:WB}=setupCanvas('canvas-before',H);
+  const {ctx:ctxA,W:WA}=setupCanvas('canvas-after',H);
+
+  const actorsBefore=buildActors(WB,H);
+  renderActors(ctxB,WB,H,actorsBefore);
+  const metricsBefore=computeMetrics(actorsBefore);
+
+  const actorsAfter=actorsBefore.map(a=>({...a}));
+  for(let ep=0;ep<episodes;ep++){
+    actorsAfter.forEach(a=>{
+      const p=a.status.tight?TIGHT_P:LOOSE_P;
+      if(Math.random()<p){
+        const s=a.status;
+        const dir=(s.congruent&&s.aligned)||(!s.congruent&&s.aligned)?1:-1;
+        a.alignScore=Math.max(-1,Math.min(1,a.alignScore+dir*p*0.9+(Math.random()-.5)*.07));
+      }
+    });
+  }
+  renderActors(ctxA,WA,H,actorsAfter);
+  const metricsAfter=computeMetrics(actorsAfter);
+
+  renderMetrics(metricsBefore,metricsAfter);
+  buildLegend();
+}
+
+buildPopGrid();
+buildLegend();
+runSim();
+</script>
+</body>
+</html>
